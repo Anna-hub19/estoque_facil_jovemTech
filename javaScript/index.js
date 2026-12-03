@@ -121,8 +121,7 @@ async function carregarProdutos() {
     atualizarStatusConexao('checking', 'Conectando...', 'Consultando tabela produtos no Supabase...');
 
     try {
-        const { data, error } = await _supabase
-            .from(TABELA_PRODUTOS)
+        const { data, error } = await window._supabase.from(TABELA_PRODUTOS)
             .select('id_produto, created_at, produto, quantidade, lote, validade, id_fornecedor, imagem, preco, status')
             .order('id_produto', { ascending: true });
 
