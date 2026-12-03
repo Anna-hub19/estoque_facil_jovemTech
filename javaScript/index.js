@@ -24,6 +24,13 @@ const buyBtn = document.getElementById('buy-btn');
 let produtos = [];
 let carrinho = [];
 
+function obterClienteSupabase() {
+    if (!window._supabase) {
+        throw new Error('Cliente Supabase (window._supabase) não foi inicializado antes do index.js.');
+    }
+    return window._supabase;
+}
+
 function obterUsuarioLogado() {
     try {
         const bruto = localStorage.getItem('usuarioLogado');
@@ -121,7 +128,9 @@ async function carregarProdutos() {
     atualizarStatusConexao('checking', 'Conectando...', 'Consultando tabela produtos no Supabase...');
 
     try {
-        const { data, error } = await window._supabase.from(TABELA_PRODUTOS)
+        const supabaseClient = obterClienteSupabase();
+        const { data, error } = await supabaseClient
+            .from(TABELA_PRODUTOS)
             .select('id_produto, created_at, produto, quantidade, lote, validade, id_fornecedor, imagem, preco, status')
             .order('id_produto', { ascending: true });
 
@@ -292,6 +301,7 @@ async function finalizarCompra() {
     buyBtn.textContent = 'Finalizando...';
 
     try {
+        const supabaseClient = obterClienteSupabase();
         const registrosVenda = carrinho.map((item) => ({
             id_usuario: idUsuario,
             id_produto: item.id_produto,
@@ -300,7 +310,7 @@ async function finalizarCompra() {
             forma_pagamento: formaPagamento
         }));
 
-        const { error: vendaError } = await _supabase
+        const { error: vendaError } = await supabaseClient
             .from(TABELA_VENDAS)
             .insert(registrosVenda);
 
@@ -308,7 +318,7 @@ async function finalizarCompra() {
 
         for (const item of carrinho) {
             const novoSaldo = Math.max(0, Number(item.quantidade_estoque) - Number(item.qtd));
-            const { error: prodError } = await _supabase
+            const { error: prodError } = await supabaseClient
                 .from(TABELA_PRODUTOS)
                 .update({ quantidade: novoSaldo })
                 .eq('id_produto', item.id_produto);
